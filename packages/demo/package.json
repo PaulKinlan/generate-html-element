@@ -10,7 +10,7 @@
     "@paulkinlan/generate-html": "*"
   },
   "devDependencies": {
-    "vite": "^7.3.7"
+    "vite": "^8.4.0"
   },
   "scripts": {
     "dev": "vite",

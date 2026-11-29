@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "comlink": "^4.4.2",
-    "@google/genai": "^1.30.0"
+    "@google/genai": "^3.6.1"
   },
   "devDependencies": {
-    "vite": "^7.3.7"
+    "vite": "^8.4.0"
   },
   "scripts": {
     "build:coordinator": "vite build -c vite.coordinator.config.js",
