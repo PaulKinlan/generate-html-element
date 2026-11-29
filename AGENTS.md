@@ -45,7 +45,7 @@ Security is paramount. We use a **Double Iframe** pattern to isolate the generat
 *   **Sizing:** The component supports a `sizing="content"` attribute. It listens for `generated-content-resize` messages from the coordinator to adjust its height.
 
 ### 3. Testing
-*   **Manual:** Use `npm run dev` and open `http://localhost:5173`.
+*   **Manual:** Use `npm run dev:demo` and open `http://localhost:5174`.
 *   **Automated:** Use Playwright for visual verification.
     *   Scripts live in `verification/` (created on demand).
     *   Ensure the shadow DOM and nested iframes are accessible in tests.
@@ -53,6 +53,10 @@ Security is paramount. We use a **Double Iframe** pattern to isolate the generat
 ### 4. Build
 *   Run `npm run build` to generate the production assets.
 *   The build produces a single JS bundle for the custom element (with the coordinator inlined).
+
+### 5. Deploy
+*   The demo (`packages/demo/dist`) deploys to Cloudflare Workers Static Assets via `wrangler.jsonc` (assets only, no Worker script).
+*   Validate with `npm run deploy:dry-run`. Only run `npm run deploy` when explicitly asked to publish.
 
 ## Common Pitfalls to Avoid
 *   **Do not** give the Renderer iframe `allow-same-origin`.
