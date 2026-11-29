@@ -2,6 +2,46 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
+ * Safely escape closing script tags before embedding JS inline inside HTML.
+ * @param {string} code
+ * @returns {string}
+ */
+export function escapeInlineScript(code) {
+  return String(code).replace(/<\/(script)/gi, '<\\/$1');
+}
+
+/**
+ * Build the self-contained coordinator HTML document with bundled JS inlined.
+ * @param {string} coordinatorCode
+ * @returns {string}
+ */
+export function buildCoordinatorHtml(coordinatorCode) {
+  const safeCode = escapeInlineScript(coordinatorCode);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coordinator</title>
+  <style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <script type="module">
+${safeCode}
+  </script>
+</body>
+</html>`;
+}
+
+/**
  * Vite plugin to bundle coordinator.js and embed it inline in HTML template
  */
 export default function coordinatorInlinePlugin() {
@@ -11,7 +51,7 @@ export default function coordinatorInlinePlugin() {
 
   return {
     name: 'coordinator-inline',
-    
+
     configResolved(resolvedConfig) {
       config = resolvedConfig;
     },
@@ -30,36 +70,15 @@ export default function coordinatorInlinePlugin() {
           const html = readFileSync(htmlPath, 'utf-8');
           return `export default ${JSON.stringify(html)}`;
         }
-        
+
         // In build, read the pre-built coordinator bundle
         try {
           const coordinatorPath = resolve(config.root, 'dist/coordinator.js');
           const coordinatorCode = readFileSync(coordinatorPath, 'utf-8');
-          
+
           console.log('[coordinator-inline] Found pre-built coordinator:', coordinatorPath);
-          
-          const coordinatorHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coordinator</title>
-  <style>
-    html, body {
-      height: 100%;
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-    }
-  </style>
-</head>
-<body>
-  <script type="module">
-${coordinatorCode}
-  </script>
-</body>
-</html>`;
+
+          const coordinatorHtml = buildCoordinatorHtml(coordinatorCode);
           return `export default ${JSON.stringify(coordinatorHtml)}`;
         } catch (e) {
           console.error('[coordinator-inline] Failed to read pre-built coordinator:', e);

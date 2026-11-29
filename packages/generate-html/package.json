@@ -2,6 +2,9 @@
   "name": "@paulkinlan/generate-html",
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "main": "./dist/generate-html.js",
   "module": "./dist/generate-html.js",
   "exports": {

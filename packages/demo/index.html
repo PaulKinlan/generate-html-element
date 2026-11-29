@@ -320,7 +320,9 @@
     const copyBtn = document.getElementById('copy-btn');
     copyBtn.addEventListener('click', async () => {
       const codeText = `<!-- Include the web component -->
-<script type="module" src="/src/generate-html.js"><\/script>
+<script type="module">
+  import '@paulkinlan/generate-html';
+<\/script>
 
 <!-- Use the component -->
 <generate-html

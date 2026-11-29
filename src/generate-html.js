@@ -14,22 +14,29 @@ class GenerateHtml extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._coordinator = null;
     this._iframe = null;
+    this._coordinatorBlobUrl = null;
     this._mutationObserver = null;
     this._currentCsp = null;
     this._currentRendererCsp = null;
+    this._boundHandleResize = this._handleResize.bind(this);
   }
 
   connectedCallback() {
     this.render();
     this._initCoordinator();
-    window.addEventListener('message', this._handleResize.bind(this));
+    window.addEventListener('message', this._boundHandleResize);
     this._observeContentChanges();
   }
 
   disconnectedCallback() {
-    window.removeEventListener('message', this._handleResize.bind(this));
+    window.removeEventListener('message', this._boundHandleResize);
     if (this._mutationObserver) {
       this._mutationObserver.disconnect();
+      this._mutationObserver = null;
+    }
+    if (this._coordinatorBlobUrl) {
+      URL.revokeObjectURL(this._coordinatorBlobUrl);
+      this._coordinatorBlobUrl = null;
     }
   }
 
@@ -44,7 +51,9 @@ class GenerateHtml extends HTMLElement {
         this._updateSizing();
       }
       if (name === 'csp' || name === 'provider') {
-        // CSP or provider change requires re-initialization of coordinator
+        // Invalidate cached CSP before re-initializing coordinator
+        this._currentCsp = null;
+        this._currentRendererCsp = null;
         this._initCoordinator();
       }
     }
@@ -77,60 +86,59 @@ class GenerateHtml extends HTMLElement {
   }
 
   _escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    return String(text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   async _initCoordinator() {
     if (!this._iframe) return;
 
+    if (this._coordinatorBlobUrl) {
+      URL.revokeObjectURL(this._coordinatorBlobUrl);
+      this._coordinatorBlobUrl = null;
+    }
+
     // Build CSP based on provider and custom attribute
     const csp = this._buildCSP();
-    
-    // Try to use iframe csp attribute first (modern approach)
-    // Must be set before src according to spec
-    // Feature detection: try setting the attribute and see if it works
-    this._iframe.setAttribute('csp', csp);
-    const supportsCspAttribute = this._iframe.getAttribute('csp') === csp;
-    
+
+    // Detect native iframe `csp` IDL support (setAttribute/getAttribute always echoes arbitrary attributes)
+    const supportsCspAttribute = 'csp' in this._iframe;
+
     if (supportsCspAttribute) {
       console.log('[GenerateHtml] Using iframe csp attribute');
-      // Create blob URL from the unmodified coordinator HTML
+      this._iframe.setAttribute('csp', csp);
       const blob = new Blob([coordinatorHtml], { type: 'text/html' });
-      const blobUrl = URL.createObjectURL(blob);
-      this._iframe.src = blobUrl;
+      this._coordinatorBlobUrl = URL.createObjectURL(blob);
+      this._iframe.src = this._coordinatorBlobUrl;
     } else {
-      // Fallback: Inject CSP meta tag into coordinator HTML
       console.log('[GenerateHtml] Falling back to CSP meta tag injection');
-      // Remove the attribute if not supported
       this._iframe.removeAttribute('csp');
-      
+
       let modifiedHtml = coordinatorHtml;
       const escapedCsp = this._escapeHtml(csp);
       const cspMetaTag = `<meta http-equiv="Content-Security-Policy" content="${escapedCsp}">`;
-      
-      // Insert CSP meta tag into head - use more robust pattern matching
+
       const headMatch = modifiedHtml.match(/<head[^>]*>/i);
       if (headMatch) {
         const headTagEnd = headMatch.index + headMatch[0].length;
         modifiedHtml = modifiedHtml.substring(0, headTagEnd) + '\n  ' + cspMetaTag + modifiedHtml.substring(headTagEnd);
       } else {
-        // If no head tag found, prepend to content after doctype/html
         const htmlMatch = modifiedHtml.match(/<html[^>]*>/i);
         if (htmlMatch) {
           const htmlTagEnd = htmlMatch.index + htmlMatch[0].length;
           modifiedHtml = modifiedHtml.substring(0, htmlTagEnd) + '\n' + cspMetaTag + '\n' + modifiedHtml.substring(htmlTagEnd);
         } else {
-          // Last resort: prepend at start
           modifiedHtml = cspMetaTag + '\n' + modifiedHtml;
         }
       }
 
-      // Create blob URL from the modified coordinator HTML
       const blob = new Blob([modifiedHtml], { type: 'text/html' });
-      const blobUrl = URL.createObjectURL(blob);
-      this._iframe.src = blobUrl;
+      this._coordinatorBlobUrl = URL.createObjectURL(blob);
+      this._iframe.src = this._coordinatorBlobUrl;
     }
     
     // Wait for iframe load
@@ -226,10 +234,10 @@ class GenerateHtml extends HTMLElement {
     this.triggerGeneration();
   }
   _handleResize(event) {
-    // Verify origin if possible, or check source window
-    // Since the coordinator is in a sandboxed iframe, the source might be null or restricted.
-    // We rely on the message structure.
-    
+    if (this._iframe?.contentWindow && event.source && event.source !== this._iframe.contentWindow) {
+      return;
+    }
+
     if (event.data && event.data.type === 'generated-content-resize') {
       console.log('[GenerateHtml] Received resize:', event.data.height);
       this._currentContentHeight = event.data.height;
