@@ -15,6 +15,11 @@
     "build:lib": "npm run build --workspace=@paulkinlan/generate-html",
     "build:demo": "npm run build --workspace=demo",
     "preview:demo": "npm run preview --workspace=demo",
-    "test": "node --test"
+    "test": "node --test",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "^4.158.0"
   }
 }

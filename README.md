@@ -26,9 +26,9 @@ Since this is a prototype/demo structure using Vite:
 
 3.  **Run the Demo:**
     ```bash
-    npm run dev
+    npm run dev:demo
     ```
-    Open the link (usually `http://localhost:5173`) to see the demo.
+    Open the link (usually `http://localhost:5174`) to see the demo.
 
 ## Installation (Package)
 
@@ -136,8 +136,30 @@ By default, the component applies a strict CSP to both iframes:
 
 ## Development
 
-*   **Build:** `npm run build`
-*   **Preview:** `npm run preview`
+*   **Requirements:** Node.js 22 or newer.
+*   **Dev server (demo):** `npm run dev:demo`
+*   **Build (library, then demo):** `npm run build`
+*   **Preview the built demo:** `npm run preview:demo`
+*   **Test:** `npm test`
+
+## Deployment (Cloudflare Workers Static Assets)
+
+The demo app (`packages/demo`) is a fully static Vite build and is deployed with
+[Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/).
+There is no server-side code: [`wrangler.jsonc`](./wrangler.jsonc) only points
+Cloudflare at `packages/demo/dist`.
+
+| Command | What it does |
+| :--- | :--- |
+| `npm run deploy:dry-run` | Builds the library and demo, then runs `wrangler deploy --dry-run` to validate the config and asset bundle without uploading anything. |
+| `npm run deploy` | Builds, then uploads to Cloudflare. Requires `npx wrangler login` (or a `CLOUDFLARE_API_TOKEN` in CI). |
+
+With `workers_dev` enabled the site is served from
+`https://generate-html-element.<your-subdomain>.workers.dev`.
+
+> **API keys stay in the browser.** The demo asks for a Gemini API key at runtime
+> and calls the Gemini API directly from the coordinator iframe. Nothing is
+> proxied through, or stored in, the Cloudflare deployment.
 
 ## Project Structure
 

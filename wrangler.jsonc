@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Workers Static Assets: the demo is a fully static Vite build, so
+  // there is no Worker script (`main`) — Cloudflare serves the files directly.
+  "name": "generate-html-element",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "assets": {
+    // Built by `npm run build` (library first, then the demo that consumes it).
+    "directory": "./packages/demo/dist"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
