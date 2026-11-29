@@ -4,6 +4,7 @@ import { GoogleGenAI } from '@google/genai';
 class Coordinator {
   constructor() {
     this.renderContainer = null;
+    this._renderBlobUrl = null;
     this._resizeHandler = null;
   }
 
@@ -17,6 +18,11 @@ class Coordinator {
     if (this.renderContainer) {
       this.renderContainer.remove();
       this.renderContainer = null;
+    }
+
+    if (this._renderBlobUrl) {
+      URL.revokeObjectURL(this._renderBlobUrl);
+      this._renderBlobUrl = null;
     }
     
     // Cleanup previous listener if it exists
@@ -43,7 +49,7 @@ class Coordinator {
           body { font-family: system-ui; padding: 20px; color: #d32f2f; background: #ffebee; box-sizing: border-box; }
         </style>
         <h3>Generation Error</h3>
-        <p>${error.message}</p>
+        <p>${this._escapeHtml(error.message)}</p>
         <p>Check console for details.</p>
       `;
     }
@@ -148,9 +154,12 @@ class Coordinator {
   }
 
   _escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    return String(text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   _render(content, type, csp) {
@@ -170,18 +179,15 @@ class Coordinator {
 
     // Apply CSP if provided - try iframe csp attribute first, fallback to meta tag
     if (csp) {
-      // Try setting the csp attribute for feature detection
-      iframe.setAttribute('csp', csp);
-      const supportsCspAttribute = iframe.getAttribute('csp') === csp;
+      const supportsCspAttribute = 'csp' in iframe;
       
       if (supportsCspAttribute) {
         // Modern approach: use iframe csp attribute (must be set before src)
         console.log('[Coordinator] Using iframe csp attribute for renderer');
-        // Keep the attribute set, will be used when src is set
+        iframe.setAttribute('csp', csp);
       } else {
         // Fallback: inject CSP meta tag into content if csp attribute not supported
         console.log('[Coordinator] Falling back to CSP meta tag injection for renderer');
-        // Remove the attribute if not supported
         iframe.removeAttribute('csp');
         
         const escapedCsp = this._escapeHtml(csp);
@@ -260,7 +266,8 @@ class Coordinator {
     }
 
     const blob = new Blob([finalContent], { type: 'text/html' });
-    iframe.src = URL.createObjectURL(blob);
+    this._renderBlobUrl = URL.createObjectURL(blob);
+    iframe.src = this._renderBlobUrl;
 
     document.body.appendChild(iframe);
     this.renderContainer = iframe;

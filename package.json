@@ -3,14 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces",
+    "build": "npm run build:lib && npm run build:demo",
     "dev:demo": "npm run dev --workspace=demo",
     "build:lib": "npm run build --workspace=@paulkinlan/generate-html",
     "build:demo": "npm run build --workspace=demo",
-    "preview:demo": "npm run preview --workspace=demo"
+    "preview:demo": "npm run preview --workspace=demo",
+    "test": "node --test"
   }
 }
