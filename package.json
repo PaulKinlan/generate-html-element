@@ -20,6 +20,6 @@
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run"
   },
   "devDependencies": {
-    "wrangler": "^4.158.0"
+    "wrangler": "^4.168.0"
   }
 }
